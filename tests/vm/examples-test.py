@@ -132,9 +132,9 @@ def stop(name):
 
 
 def grim(name):
-    p = f"/tmp/shot-{name}.png"
-    alice(f"grim {p}")
-    machine.copy_from_vm(p, "")
+    # QEMU's own framebuffer capture, as shapes-test.py does (grim needs
+    # WAYLAND_DISPLAY, which su - alice doesn't carry)
+    machine.screenshot(f"shot-{name}")
     return Image.open(OUT / f"shot-{name}.png").convert("RGB")
 
 
