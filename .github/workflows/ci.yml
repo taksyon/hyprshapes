@@ -40,3 +40,26 @@ jobs:
         with:
           name: vm-results
           path: vm-results
+  examples:
+    # every example run in Hyprland inside a NixOS test VM, with screenshots (needs KVM)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: system-features = nixos-test benchmark big-parallel kvm
+      - run: nix build .#checks.x86_64-linux.examples -L --out-link examples-result
+      - name: copy results
+        if: always()
+        run: |
+          mkdir -p examples-shots
+          if [ -e examples-result ]; then cp -rL --no-preserve=mode examples-result/. examples-shots/; cat examples-shots/results-summary.txt; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: examples-shots
+          path: examples-shots

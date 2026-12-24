@@ -30,6 +30,14 @@
           src = self;
           strict = true;
         };
+        # every example in examples/ run and photographed (tests/vm/examples-test.nix);
+        # not strict: results.json in $out has PASS/FAIL per example, the
+        # build fails only if the test script itself does
+        examples = import ./tests/vm/examples-test.nix {
+          inherit pkgs;
+          plugin = self.packages.${pkgs.stdenv.hostPlatform.system}.hyprshapes;
+          src = self;
+        };
       });
 
       devShells = forAll (pkgs: {
