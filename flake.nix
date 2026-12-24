@@ -22,6 +22,14 @@
           cp -r $src/src $src/tests $src/Makefile . && chmod -R u+w .
           make test CXX=c++ && touch $out
         '';
+        # the plugin live in a Hyprland inside a NixOS VM (tests/vm/README.md);
+        # strict: a failed check fails the build
+        vm = import ./tests/vm/shapes-test.nix {
+          inherit pkgs;
+          plugin = self.packages.${pkgs.stdenv.hostPlatform.system}.hyprshapes;
+          src = self;
+          strict = true;
+        };
       });
 
       devShells = forAll (pkgs: {

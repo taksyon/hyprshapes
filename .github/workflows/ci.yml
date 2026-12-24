@@ -22,3 +22,21 @@ jobs:
       - uses: cachix/install-nix-action@v31
       - run: nix build .#hyprshapes -L
       - run: nix build .#checks.x86_64-linux.unit -L
+  vm:
+    # the plugin live in Hyprland inside a NixOS test VM (needs KVM)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: system-features = nixos-test benchmark big-parallel kvm
+      - run: tests/vm/run.sh --out vm-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vm-results
+          path: vm-results
