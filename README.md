@@ -15,14 +15,27 @@ see-through outside it: widgets, shell surfaces, docks, dials, apps made
 that way. It does not cut an ordinary app's pixels to a shape (see
 [What the plugin leaves alone](#what-the-plugin-leaves-alone)).
 
+![Eight shaped windows on one Hyprland desktop: a chamfered launcher plate, a round clock, a hexagon hive, a morphing blob, a triangle player, a magnifier lens, a speech bubble and a cross d-pad](docs/shots/overview.png)
+
 Requires **Hyprland 0.57 or later** (Lua config) on the GL renderer.
 
 ## Examples
 
-[examples/](examples/README.md) has eight Quickshell widgets (a clock orb,
-a triangle media player, a d-pad, a morphing blob, a hexagon hive, a speech
-bubble, a cut plate, a magnifier lens), each drawing itself in a shape that
-hyprshapes mirrors. `examples/run-all.sh` starts them all.
+[examples/](examples/README.md) has eight Quickshell widgets. Each one draws
+itself in a shape, and hyprshapes gives Hyprland the same outline, with the
+border, the shadow and pointer pass-through all following it.
+`examples/run-all.sh` starts them all.
+
+<table>
+<tr><td align="center" width="50%"><img src="docs/shots/orb-clock.png" alt="Orb clock"><br><b>Orb clock</b><br><code>ellipse</code></td><td align="center" width="50%"><img src="docs/shots/triad-player.png" alt="Triangle media player"><br><b>Triangle media player</b><br><code>poly:… round:22</code></td></tr>
+<tr><td align="center" width="50%"><img src="docs/shots/hex-hive.png" alt="Hexagon system monitor"><br><b>Hexagon system monitor</b><br><code>poly:… | poly:… (7 cells)</code></td><td align="center" width="50%"><img src="docs/shots/morph-blob.png" alt="Morphing blob, reshaped live from Python"><br><b>Morphing blob, reshaped live from Python</b><br><code>poly:… via set()</code></td></tr>
+<tr><td align="center" width="50%"><img src="docs/shots/cut-plate.png" alt="Chamfered launcher plate"><br><b>Chamfered launcher plate</b><br><code>rects:… cut:14</code></td><td align="center" width="50%"><img src="docs/shots/cross-dpad.png" alt="Cross d-pad"><br><b>Cross d-pad</b><br><code>cross:30%,30% cut:18/8</code></td></tr>
+<tr><td align="center" width="50%"><img src="docs/shots/speech-bubble.png" alt="Speech-bubble note"><br><b>Speech-bubble note</b><br><code>poly:… round:22/10</code></td><td></td></tr>
+</table>
+
+The screenshots are taken by CI in a NixOS VM running stock Hyprland 0.57
+with software rendering (`tests/vm/examples-test.nix`). The magnifier lens
+is only in the overview: it needs screen capture, and the VM doesn't have it.
 
 ## Install
 
