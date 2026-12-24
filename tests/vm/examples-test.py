@@ -157,6 +157,10 @@ def line_for(st, title):
     return None
 
 
+# where an example is put for its own picture (else where Hyprland floats it)
+PLACE = {"lens": (70, 590)}  # over the terminal's text, to magnify it
+
+
 def one(name, args):
     title = f"hyprshapes-demo:{name}"
     log(f"example {name}")
@@ -168,6 +172,8 @@ def one(name, args):
         rec(name, False, "no window titled " + title + "; log: " + lg[-600:])
         stop(name)
         return
+    if name in PLACE:
+        dsp(f"hl.dsp.window.move({{ x = {PLACE[name][0]}, y = {PLACE[name][1]}, window = {lq('address:' + c['address'])} }})")
     time.sleep(3)
     c = wait_title(title, timeout=5) or c
     st = status_text()
@@ -197,15 +203,18 @@ def composed():
         "hex-hive": (1440, 50),
         "morph-blob": (880, 470),
         "triad-player": (1440, 470),
-        "cross-dpad": (1500, 870),
+        "cross-dpad": (1500, 850),
         "speech-bubble": (950, 960),
-        "lens": (400, 660),  # over the terminal's text, to magnify it
+        "lens": (70, 590),  # centred on the terminal's text, to magnify it
     }
-    for name in layout:
-        run(name, EX[name], logname=name + "-composed")
     seen = {}
+    # one at a time: eight Quickshells starting at once on software
+    # rendering can take longer than the wait
     for name, (x, y) in layout.items():
-        c = wait_title(f"hyprshapes-demo:{name}", timeout=30)
+        run(name, EX[name], logname=name + "-composed")
+        c = wait_title(f"hyprshapes-demo:{name}", timeout=60)
+        _, lg = machine.execute(f"tail -n 40 /tmp/ex-{name}-composed.log")
+        (OUT / "status" / f"{name}-composed.log").write_text(lg)
         if not c:
             continue
         sel = f"address:{c['address']}"
