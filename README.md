@@ -17,6 +17,13 @@ that way. It does not cut an ordinary app's pixels to a shape (see
 
 Requires **Hyprland 0.57 or later** (Lua config) on the GL renderer.
 
+## Examples
+
+[examples/](examples/README.md) has eight Quickshell widgets (a clock orb,
+a triangle media player, a d-pad, a morphing blob, a hexagon hive, a speech
+bubble, a cut plate, a magnifier lens), each drawing itself in a shape that
+hyprshapes mirrors. `examples/run-all.sh` starts them all.
+
 ## Install
 
 A plugin only loads into the exact Hyprland it was built against, so
