@@ -123,7 +123,12 @@ def stop(name):
     # the example's processes: quickshell -p <dir>/shell.qml, morph.py, set-shape.sh
     # (bracketed first characters: the patterns must not match this shell's own command line)
     pat = "[" + EXAMPLES[0] + "]" + EXAMPLES[1:] + "/" + name
-    machine.execute(f"pkill -f {shlex.quote(pat)}; pkill -f '[q]uickshell -p ./shell.qml'; pkill -f '[m]orph.py'; true")
+    machine.execute(f"pkill -f {shlex.quote(pat)}; pkill -f '[s]hell.qml$'; pkill -f '[m]orph.py'; pkill -f '[s]et-shape.sh'; true")
+    # on NixOS the process is .quickshell-wrapped, which a pattern on the
+    # command line can miss: kill each demo window's own pid as well
+    for c in clients():
+        if c.get("title", "").startswith("hyprshapes-demo:" + name) and c.get("pid", 0) > 0:
+            machine.execute(f"kill {int(c['pid'])}; true")
     for _ in range(20):
         if not any(c.get("title", "").startswith("hyprshapes-demo:" + name) for c in clients()):
             break
@@ -187,12 +192,14 @@ def composed():
     # several examples at once, arranged; the shapes' rules give their sizes
     log("composed")
     layout = {
-        "cut-plate": (120, 80),
-        "orb-clock": (960, 90),
-        "hex-hive": (1400, 70),
-        "triad-player": (1360, 520),
-        "cross-dpad": (980, 560),
-        "morph-blob": (420, 600),
+        "cut-plate": (60, 60),
+        "orb-clock": (900, 70),
+        "hex-hive": (1440, 50),
+        "morph-blob": (880, 470),
+        "triad-player": (1440, 470),
+        "cross-dpad": (1500, 870),
+        "speech-bubble": (950, 960),
+        "lens": (400, 660),  # over the terminal's text, to magnify it
     }
     for name in layout:
         run(name, EX[name], logname=name + "-composed")

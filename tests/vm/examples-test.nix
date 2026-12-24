@@ -105,7 +105,7 @@ let
     [main]
     font=Hack Nerd Font Mono:size=11
     pad=12x12
-    [colors]
+    [colors-dark]
     alpha=0.92
     background=11131c
   '';
