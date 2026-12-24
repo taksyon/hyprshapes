@@ -41,7 +41,7 @@ After a Hyprland update, run `hyprpm update`.
 ### Arch Linux (AUR)
 
 ```sh
-yay -S hyprshapes-git        # or: makepkg -si in packaging/arch
+cd packaging/arch && makepkg -si   # builds the latest commit
 ```
 
 This installs `/usr/lib/hyprland/plugins/hyprshapes.so` and the Lua helper
@@ -58,8 +58,8 @@ hyprshapes.packages.${system}.hyprshapes.override { hyprland = config.programs.h
 ```
 
 That gives you `lib/libhyprshapes.so` and `share/hyprshapes/hyprshapes.lua`.
-With Home Manager, add it to `wayland.windowManager.hyprland.plugins`, or
-call `hl.plugin.load("${pkg}/lib/libhyprshapes.so")` yourself.
+Load it with `hl.plugin.load("${pkg}/lib/libhyprshapes.so")` in your
+`hyprland.lua`.
 
 ### From source
 

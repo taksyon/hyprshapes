@@ -274,7 +274,7 @@ void CShape::shutdown() {
     }
 
     for (const char* fn : {"version", "set", "clear", "get", "status"})
-        HyprlandAPI::removeLuaFunction(PHANDLE, "shape", fn);
+        HyprlandAPI::removeLuaFunction(PHANDLE, "hyprshapes", fn);
 
     m_onOpen.reset();
     m_onClose.reset();

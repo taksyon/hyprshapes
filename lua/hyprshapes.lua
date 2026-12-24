@@ -10,12 +10,12 @@ function M.loaded()
     return hl.plugin ~= nil and hl.plugin.hyprshapes ~= nil and hl.plugin.hyprshapes.set ~= nil
 end
 
--- Load the plugin from a path, if it isn't already. Returns M.loaded().
+-- Load the plugin from a path. Call it on every config read: Hyprland
+-- unloads a config-loaded plugin whose load() is missing from a reload, and
+-- skips one already loaded. The load happens after the read (followed by a
+-- reload), so the rules below apply from the second read on.
 function M.load(path)
-    if not M.loaded() and path then
-        pcall(hl.plugin.load, path)
-    end
-    return M.loaded()
+    if path then hl.plugin.load(path) end
 end
 
 -- A window rule giving the matching windows `spec`, with Hyprland's own
