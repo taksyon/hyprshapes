@@ -1,0 +1,10 @@
+[repository]
+name = "hyprshapes"
+authors = ["taksyon"]
+commit_pins = []
+
+[hyprshapes]
+description = "Shaped windows: borders, shadows and pointer pass-through along any outline"
+authors = ["taksyon"]
+output = "hyprshapes.so"
+build = ["make all"]

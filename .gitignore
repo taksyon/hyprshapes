@@ -1,0 +1,6 @@
+*.so
+*.o
+hyprshapes-tests
+build/
+result
+result-*

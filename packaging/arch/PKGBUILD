@@ -1,0 +1,38 @@
+# Maintainer: taksyon
+pkgname=hyprshapes-git
+_pkgname=hyprshapes
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Hyprland plugin: shaped windows, with borders, shadows and pointer pass-through along any outline"
+arch=('x86_64' 'aarch64')
+url="https://github.com/taksyon/hyprshapes"
+license=('GPL-3.0-only')
+depends=('hyprland>=0.57')
+makedepends=('git' 'gcc' 'make' 'pkgconf' 'pixman' 'libdrm')
+provides=("$_pkgname")
+conflicts=("$_pkgname")
+source=("git+$url.git")
+sha256sums=('SKIP')
+# The plugin only loads into the Hyprland it was built against: rebuild
+# this package after every hyprland upgrade.
+
+pkgver() {
+  cd "$_pkgname"
+  printf "1.0.0.r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cd "$_pkgname"
+  make
+}
+
+check() {
+  cd "$_pkgname"
+  make test
+}
+
+package() {
+  cd "$_pkgname"
+  make DESTDIR="$pkgdir" PREFIX=/usr install
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$_pkgname/README.md"
+}
