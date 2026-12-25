@@ -17,6 +17,12 @@ that way. It does not cut an ordinary app's pixels to a shape (see
 
 ![Eight shaped windows on one Hyprland desktop: a chamfered launcher plate, a round clock, a hexagon hive, a morphing blob, a triangle player, a magnifier lens, a speech bubble and a cross d-pad](docs/shots/overview.png)
 
+![Five more shaped windows, the desk widgets of a desktop shell: a tabbed plate of launcher keys, a triangle music player with a dial and two key feet, a clock on two leaning shards, a honeycomb of CPU cells and a three-bladed gauge](docs/shots/widgets.png)
+
+Shaped windows at work in a full desktop shell: desk widgets in progress,
+each one a single window with the outline you see. (Photographed in that
+shell's own test rig, not by this repository's CI.)
+
 Requires **Hyprland 0.57 or later** (Lua config) on the GL renderer.
 
 ## Examples
