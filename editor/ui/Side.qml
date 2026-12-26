@@ -41,8 +41,10 @@ Rectangle {
         if (n > was || doc.spec.parts[n - 1].type === kind)
             doc.select({ part: n - 1, item: kind === "rects" ? 0 : -1 });
     }
-    function setNum(i, v) {
-        doc.commit(Model.setValue(doc.spec, at, i, v), "num" + at + "." + i);
+    // `how`: the unit and the edge, when they were typed with the number
+    function setNum(i, v, how) {
+        const as = how ? Model.reanchor(doc.spec, at, i, how, doc.w, doc.h) : doc.spec;
+        doc.commit(Model.setValue(as, at, i, v), how ? "" : "num" + at + "." + i);
     }
     function anchorNum(i, how) {
         doc.commit(Model.reanchor(doc.spec, at, i, how, doc.w, doc.h));
@@ -174,9 +176,10 @@ Rectangle {
                     text: side.part ? side.names[side.part.type] : ""
                     tip: "Turn it into another kind, in the same place"
                     onClicked: side.menu.open(kind, side.kinds(), k => {
-                        const at = side.at;
+                        const was = side.doc.spec.parts.length, at = side.at;
                         side.doc.commit(Model.convert(side.doc.spec, at, k, side.doc.w, side.doc.h));
-                        side.doc.select({ part: at, item: k === "rects" ? 0 : -1 });
+                        // (a lone part made a hole gets the window before it)
+                        side.doc.select({ part: at + side.doc.spec.parts.length - was, item: k === "rects" ? 0 : -1 });
                     })
                 }
             }
@@ -236,7 +239,7 @@ Rectangle {
                         size: boxNums.cross || index > 1
                         anchor: !boxNums.cross
                         value: side.part && side.part.nums[i] || { v: 0, pct: false, fromEnd: false }
-                        onGiven: v => side.setNum(i, v)
+                        onGiven: (v, how) => side.setNum(i, v, how)
                         onAnchored: how => side.anchorNum(i, how)
                     }
                 }
@@ -245,7 +248,7 @@ Rectangle {
                 visible: side.part !== null && side.part.type === "ellipse" && !side.part.nums.length
                 text: "Give it a box of its own"
                 onClicked: {
-                    const next = Model.convert(Model.convert(side.doc.spec, side.at, "hole", side.doc.w, side.doc.h), side.at, "ellipse", side.doc.w, side.doc.h);
+                    const next = Model.convert(Model.convert(side.doc.spec, side.at, "rects", side.doc.w, side.doc.h), side.at, "ellipse", side.doc.w, side.doc.h);
                     side.doc.commit(next);
                 }
             }
@@ -262,131 +265,162 @@ Rectangle {
                 }
             }
 
-            // points of a poly:
-            Column {
+            // points of a poly: a long list scrolls by itself, so what is
+            // below it stays in reach
+            Item {
                 visible: side.part !== null && side.part.type === "poly"
                 width: parent.width
-                spacing: 4
-                Repeater {
-                    model: side.part && side.part.type === "poly" ? side.part.nums.length / 2 : 0
-                    Rectangle {
-                        id: point
-                        required property int index
-                        readonly property bool now: side.item === index
-                        readonly property var px: side.part && side.part.nums[index * 2] || { v: 0, pct: false, fromEnd: false }
-                        readonly property var py: side.part && side.part.nums[index * 2 + 1] || { v: 0, pct: false, fromEnd: false }
-                        objectName: "point" + index
-                        width: inner.width
-                        height: now ? open.height + 12 : 24
-                        radius: Theme.radius
-                        color: now ? Theme.raised : pick.containsMouse ? Theme.raised : "transparent"
+                height: list.height
+                Flickable {
+                    id: list
+                    width: parent.width
+                    height: Math.min(268, points.height)
+                    contentHeight: points.height
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    onContentHeightChanged: Qt.callLater(reveal)
+                    // the selected point brought into it, wherever it was picked
+                    function reveal() {
+                        const one = side.item >= 0 && side.part && side.part.type === "poly" ? rows.itemAt(side.item) : null;
+                        if (one)
+                            contentY = Math.max(0, Math.min(contentHeight - height, Math.max(one.y + one.height - height, Math.min(contentY, one.y))));
+                    }
+                    Connections {
+                        target: side
+                        function onItemChanged() {
+                            Qt.callLater(list.reveal);
+                        }
+                    }
+                    Column {
+                        id: points
+                        width: parent.width
+                        spacing: 4
+                        Repeater {
+                            id: rows
+                            model: side.part && side.part.type === "poly" ? side.part.nums.length / 2 : 0
+                            Rectangle {
+                                id: point
+                                required property int index
+                                readonly property bool now: side.item === index
+                                readonly property var px: side.part && side.part.nums[index * 2] || { v: 0, pct: false, fromEnd: false }
+                                readonly property var py: side.part && side.part.nums[index * 2 + 1] || { v: 0, pct: false, fromEnd: false }
+                                objectName: "point" + index
+                                width: inner.width
+                                height: now ? open.height + 12 : 24
+                                radius: Theme.radius
+                                color: now ? Theme.raised : pick.containsMouse ? Theme.raised : "transparent"
 
-                        MouseArea {
-                            id: pick
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            onClicked: side.doc.select({ part: side.at, item: point.index })
-                        }
-                        Label {
-                            x: 8
-                            height: 24
-                            visible: !point.now
-                            text: String(point.index + 1)
-                            color: Theme.faint
-                            font.pixelSize: Theme.small
-                        }
-                        Label {
-                            x: 34
-                            height: 24
-                            visible: !point.now
-                            font.family: Theme.mono
-                            font.pixelSize: Theme.small + 1
-                            color: Theme.dim
-                            text: Spec.formatNum(point.px) + "  " + Spec.formatNum(point.py)
-                        }
-                        Loader {
-                            id: open
-                            active: point.now
-                            x: 6
-                            y: 6
-                            width: parent.width - 12
-                            sourceComponent: Column {
-                                spacing: 5
-                                Item {
-                                    width: parent.width
+                                MouseArea {
+                                    id: pick
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    onClicked: side.doc.select({ part: side.at, item: point.index })
+                                }
+                                Label {
+                                    x: 8
                                     height: 24
-                                    Label {
-                                        x: 2
-                                        height: 24
-                                        text: "Point " + (point.index + 1)
-                                    }
-                                    Row {
-                                        anchors.right: parent.right
-                                        spacing: 4
-                                        Btn {
+                                    visible: !point.now
+                                    text: String(point.index + 1)
+                                    color: Theme.faint
+                                    font.pixelSize: Theme.small
+                                }
+                                Label {
+                                    x: 34
+                                    height: 24
+                                    visible: !point.now
+                                    font.family: Theme.mono
+                                    font.pixelSize: Theme.small + 1
+                                    color: Theme.dim
+                                    text: Spec.formatNum(point.px) + "  " + Spec.formatNum(point.py)
+                                }
+                                Loader {
+                                    id: open
+                                    active: point.now
+                                    x: 6
+                                    y: 6
+                                    width: parent.width - 12
+                                    sourceComponent: Column {
+                                        spacing: 5
+                                        Item {
+                                            width: parent.width
                                             height: 24
-                                            icon: "plus"
-                                            flat: true
-                                            tip: "Add a point after this one"
-                                            onClicked: {
-                                                const pts = Model.pointsOf(side.part, side.doc.w, side.doc.h), a = pts[point.index], b = pts[(point.index + 1) % pts.length];
-                                                const at = side.at, i = point.index;
-                                                side.doc.commit(Model.addPoint(side.doc.spec, at, i, (a.x + b.x) / 2, (a.y + b.y) / 2, side.doc.w, side.doc.h));
-                                                side.doc.select({ part: at, item: i + 1 });
+                                            Label {
+                                                x: 2
+                                                height: 24
+                                                text: "Point " + (point.index + 1)
+                                            }
+                                            Row {
+                                                anchors.right: parent.right
+                                                spacing: 4
+                                                Btn {
+                                                    height: 24
+                                                    icon: "plus"
+                                                    flat: true
+                                                    tip: "Add a point after this one"
+                                                    onClicked: {
+                                                        const pts = Model.pointsOf(side.part, side.doc.w, side.doc.h), a = pts[point.index], b = pts[(point.index + 1) % pts.length];
+                                                        const at = side.at, i = point.index;
+                                                        side.doc.commit(Model.addPoint(side.doc.spec, at, i, (a.x + b.x) / 2, (a.y + b.y) / 2, side.doc.w, side.doc.h));
+                                                        side.doc.select({ part: at, item: i + 1 });
+                                                    }
+                                                }
+                                                Btn {
+                                                    height: 24
+                                                    icon: "minus"
+                                                    flat: true
+                                                    enabled: side.part !== null && side.part.nums.length > 6
+                                                    tip: "Remove this point (Delete)"
+                                                    onClicked: side.doc.removeSelected()
+                                                }
                                             }
                                         }
-                                        Btn {
-                                            height: 24
-                                            icon: "minus"
-                                            flat: true
-                                            enabled: side.part !== null && side.part.nums.length > 6
-                                            tip: "Remove this point (Delete)"
-                                            onClicked: side.doc.removeSelected()
+                                        NumField {
+                                            objectName: "pointX"
+                                            width: parent.width
+                                            label: "X"
+                                            value: point.px
+                                            onGiven: (v, how) => side.setNum(point.index * 2, v, how)
+                                            onAnchored: how => side.anchorNum(point.index * 2, how)
                                         }
-                                    }
-                                }
-                                NumField {
-                                    objectName: "pointX"
-                                    width: parent.width
-                                    label: "X"
-                                    value: point.px
-                                    onGiven: v => side.setNum(point.index * 2, v)
-                                    onAnchored: how => side.anchorNum(point.index * 2, how)
-                                }
-                                NumField {
-                                    objectName: "pointY"
-                                    width: parent.width
-                                    label: "Y"
-                                    axis: "y"
-                                    value: point.py
-                                    onGiven: v => side.setNum(point.index * 2 + 1, v)
-                                    onAnchored: how => side.anchorNum(point.index * 2 + 1, how)
-                                }
-                                Row {
-                                    spacing: 4
-                                    NumField {
-                                        objectName: "bakeBy"
-                                        width: 74
-                                        plain: true
-                                        value: ({ v: side.bake })
-                                        onGiven: v => side.bake = v
-                                    }
-                                    Btn {
-                                        objectName: "bakeCut"
-                                        text: "Cut"
-                                        tip: "Cut this corner alone: it becomes two points"
-                                        onClicked: side.bakeIt("cut")
-                                    }
-                                    Btn {
-                                        objectName: "bakeRound"
-                                        text: "Round"
-                                        tip: "Round this corner alone: it becomes the points of an arc"
-                                        onClicked: side.bakeIt("round")
+                                        NumField {
+                                            objectName: "pointY"
+                                            width: parent.width
+                                            label: "Y"
+                                            axis: "y"
+                                            value: point.py
+                                            onGiven: (v, how) => side.setNum(point.index * 2 + 1, v, how)
+                                            onAnchored: how => side.anchorNum(point.index * 2 + 1, how)
+                                        }
+                                        Row {
+                                            spacing: 4
+                                            NumField {
+                                                objectName: "bakeBy"
+                                                width: 74
+                                                plain: true
+                                                value: ({ v: side.bake })
+                                                onGiven: v => side.bake = v
+                                            }
+                                            Btn {
+                                                objectName: "bakeCut"
+                                                text: "Cut"
+                                                tip: "Cut this corner alone: it becomes two points"
+                                                onClicked: side.bakeIt("cut")
+                                            }
+                                            Btn {
+                                                objectName: "bakeRound"
+                                                text: "Round"
+                                                tip: "Round this corner alone: it becomes the points of an arc"
+                                                onClicked: side.bakeIt("round")
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
                     }
+                }
+                ScrollMark {
+                    view: list
                 }
             }
 
@@ -593,6 +627,10 @@ Rectangle {
                 onToggled: side.stage.using = !side.stage.using
             }
         }
+    }
+
+    ScrollMark {
+        view: flick
     }
 
     property real bake: 16

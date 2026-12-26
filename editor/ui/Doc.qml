@@ -31,7 +31,8 @@ QtObject {
     readonly property var region: regionAt(w, h)
 
     readonly property var shape: Spec.resolve(spec, w, h, region, Spec.FLATNESS / scale)
-    readonly property string error: spec.off ? "" : shape.error
+    // (the text's own limits too: a spec can be edited past them)
+    readonly property string error: spec.off ? "" : Spec.parse(text).error || shape.error
     // the sizes from smallest to largest at which there is no shape
     readonly property var troubles: spec.off ? [] : Model.sweep(spec, { w: minW, h: minH }, { w: maxW, h: maxH }, regionAt, Spec.FLATNESS / scale)
 

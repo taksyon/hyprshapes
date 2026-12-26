@@ -14,13 +14,13 @@ Rectangle {
     property bool main: false
     property bool flat: false
     property int pad: text ? 10 : 6
-    readonly property color ink: !enabled ? Theme.faint : main ? Theme.onAccent : on ? Theme.accent : Theme.text
+    readonly property color ink: !enabled ? Theme.faint : main ? Theme.inkOnAccent : on ? Theme.accent : Theme.text
     signal clicked
 
     implicitHeight: Theme.row
     implicitWidth: Math.max(Theme.row, row.implicitWidth + pad * 2)
     radius: Theme.radius
-    color: main ? (area.containsMouse ? Qt.lighter(Theme.accent, 1.1) : Theme.accent) : on ? Theme.accentSoft : area.containsMouse || area.pressed ? Theme.hover : flat ? "transparent" : Theme.raised
+    color: main && enabled ? (area.containsMouse ? Qt.lighter(Theme.accent, 1.1) : Theme.accent) : on ? Theme.accentSoft : area.containsMouse || area.pressed ? Theme.hover : flat ? "transparent" : Theme.raised
     opacity: enabled ? 1 : 0.6
     activeFocusOnTab: true
     border.width: activeFocus ? 1 : 0

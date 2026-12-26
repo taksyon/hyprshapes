@@ -34,7 +34,9 @@ Rectangle {
         id: left
         x: 14
         y: 10
-        width: (parent.width - 42) / 2
+        // half each, but for a narrow window: the Lua's buttons need their room
+        readonly property real both: parent.width - 42
+        width: Math.max(150, Math.min(both / 2, both - 426))
         height: parent.height - 24
 
         Row {
@@ -81,7 +83,7 @@ Rectangle {
                     wrapMode: TextEdit.Wrap
                     color: Theme.text
                     selectionColor: Theme.accent
-                    selectedTextColor: Theme.onAccent
+                    selectedTextColor: Theme.inkOnAccent
                     font.family: Theme.mono
                     font.pixelSize: Theme.normal
                     selectByMouse: true
@@ -161,7 +163,7 @@ Rectangle {
         anchors.left: left.right
         anchors.leftMargin: 14
         y: 10
-        width: left.width
+        width: left.both - left.width
         height: left.height
 
         Row {
@@ -195,7 +197,7 @@ Rectangle {
                 id: copy2
                 objectName: "copyLua"
                 icon: "copy"
-                text: "Copy"
+                text: head2.width < 420 ? "" : "Copy"
                 tip: "Copy the Lua (Ctrl+Shift+C)"
                 onClicked: bar.copied(bar.lua, "Lua copied")
             }
@@ -232,7 +234,7 @@ Rectangle {
                     text: bar.lua
                     color: Theme.text
                     selectionColor: Theme.accent
-                    selectedTextColor: Theme.onAccent
+                    selectedTextColor: Theme.inkOnAccent
                     font.family: Theme.mono
                     font.pixelSize: Theme.normal
                     textFormat: TextEdit.PlainText

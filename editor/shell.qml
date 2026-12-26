@@ -130,13 +130,41 @@ ShellRoot {
                 canvas.forceActiveFocus();
             }
 
+            // NumField's Ctrl+Z
+            function stepHistory(again) {
+                if (again)
+                    work.redo();
+                else
+                    work.undo();
+            }
+
+            // The keyboard is the canvas's unless a field or a dialog has it:
+            // when what had it goes away (a field of a part no longer
+            // selected, Escape), it comes back here.
+            readonly property bool asking: open.visible || save.visible || presets.visible || drop.visible
+            // Not while another window is in front: Qt gives it back by itself.
+            readonly property Item typing: Window.activeFocusItem
+            readonly property bool front: Window.active
+            onTypingChanged: Qt.callLater(home)
+            onFrontChanged: Qt.callLater(home)
+            function home() {
+                if (front && !asking && (!typing || typing === Window.contentItem))
+                    canvas.forceActiveFocus();
+            }
+
             // keys no field has taken
             Keys.onPressed: event => {
                 const ctrl = event.modifiers & Qt.ControlModifier, shift = event.modifiers & Qt.ShiftModifier;
                 const far = shift ? 10 : 1;
                 event.accepted = true;
-                if (open.visible || save.visible || presets.visible)
+                if (asking)
                     return;
+                if (canvas.grabbed) {
+                    // nothing else changes the shape under a drag
+                    if (event.key === Qt.Key_Escape)
+                        canvas.cancel();
+                    return;
+                }
                 if (ctrl)
                     switch (event.key) {
                     case Qt.Key_Z:
@@ -417,7 +445,7 @@ ShellRoot {
                 id: toast
                 property bool bad: false
                 function say(what, wrong) {
-                    words.text = what;
+                    words.text = what.length > 300 ? what.substring(0, 300) + "\u2026" : what;
                     bad = !!wrong;
                     opacity = 1;
                     gone.interval = wrong ? 6000 : 1800;
@@ -433,7 +461,7 @@ ShellRoot {
                 border.width: bad ? 2 : 0
                 border.color: Theme.error
                 opacity: 0
-                visible: opacity > 0
+                visible: opacity > 0 && !all.asking
                 Behavior on opacity {
                     NumberAnimation {
                         duration: 140
@@ -455,6 +483,26 @@ ShellRoot {
             TipLayer {
                 anchors.fill: parent
                 z: 70
+
+                // A press anywhere but in the field being typed in ends the
+                // typing: the number counts before what was pressed does, and
+                // Delete and the arrows are the canvas's again. It only looks:
+                // the press goes on to what is under it.
+                PointHandler {
+                    acceptedButtons: Qt.AllButtons
+                    onActiveChanged: {
+                        if (!active)
+                            return;
+                        Tips.text = "";
+                        if (all.asking)
+                            return;
+                        // (none known while the window has no keyboard)
+                        const f = all.typing;
+                        if (f && (f.cursorPosition === undefined || f.contains(f.mapFromItem(null, point.scenePosition.x, point.scenePosition.y))))
+                            return;
+                        canvas.forceActiveFocus();
+                    }
+                }
             }
         }
     }

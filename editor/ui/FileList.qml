@@ -4,6 +4,7 @@
 // a / at the end.
 import QtQuick
 import Qt.labs.folderlistmodel
+import Quickshell
 import qs
 import qs.controls
 
@@ -14,6 +15,11 @@ Rectangle {
     property var filters: ["*"]
     signal picked(string path)
     signal chosen(string path)
+    // a path as it may be typed or pasted: a file:// URL, or from ~
+    function full(typed) {
+        const p = /^file:\/\//.test(typed) ? decodeURIComponent(typed.substring(7)) : typed;
+        return p.replace(/^~(?=\/)/, Quickshell.env("HOME"));
+    }
     readonly property string dir: path.substring(0, path.lastIndexOf("/") + 1) || "/"
 
     radius: Theme.radius
@@ -30,6 +36,7 @@ Rectangle {
         showHidden: false
     }
     ListView {
+        id: rows
         anchors.fill: parent
         anchors.margins: 4
         model: files
@@ -52,6 +59,10 @@ Rectangle {
             onChosen: if (!fileIsDir)
                 list.chosen(filePath)
         }
+    }
+
+    ScrollMark {
+        view: rows
     }
 
     component Entry: Rectangle {

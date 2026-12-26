@@ -94,6 +94,11 @@ const same = (a, b, what) => {
     }
 };
 const as = (t, type) => text(M.convert(spec(t), 0, type, W, H));
+is(as("rects:3,4,50,60", "hole"), "rect | hole:3,4,50,60", "a lone part made a hole");
+is(as("rects:3,4,50,60 | rect", "hole"), "hole:3,4,50,60 | rect", "one beside others");
+// one that hangs over the far edge is not pulled in by a nudge the other way
+is(text(M.move(spec("rects:-20,40,200,50"), one, 1, 1, W, H, none).spec), "rects:-20,41,200,50", "an overhanging box");
+is(text(M.move(spec("rects:-20,40,200,50"), one, -5, 0, W, H, none).spec), "rects:-25,40,200,50", "moved back in");
 is(as("rect", "poly"), "poly:0 0,-0 0,-0 -0,0 -0", "the window as a polygon");
 same("rect cut:9", as("rect cut:9", "poly"), "the window as a polygon");
 same("rects:10%,20,30%,-15", as("rects:10%,20,30%,-15", "poly"), "a box as a polygon");
@@ -124,6 +129,17 @@ is(M.luaText("set", "ellipse", { field: "class", value: "my-widget" }, null), "h
 for (const form of ["rule", "set", "spec"])
     is(M.specFromPaste("  " + M.luaText(form, box + " cut:4", { field: "class", value: "a.b" }, { w: 1, h: 2 }) + "\n"), box + " cut:4", form + " pasted back");
 is(M.specFromPaste("hl.window_rule({ match = M, hyprshapes = \"cross:1,2\", rounding = 0 })"), "cross:1,2", "a bare rule pasted");
+for (const [lua, want] of [
+    ["hyprshapes.rule({ class = 'x' }, 'rect cut:9')", "rect cut:9"],
+    ["hyprshapes.rule({ class = \"^(a{2}b)$\" }, \"rect cut:8\")", "rect cut:8"],
+    ["hyprshapes.rule({ class = \"a)\\\"b\" }, [[rect cut:7]], { opacity = 1 })", "rect cut:7"],
+    ["hl.plugin.hyprshapes.set(nil, [==[off]==])", "off"],
+    ["-- hyprshapes.rule(match, spec)\nhyprshapes.rule(M, --[[ it, \"x\" ]] \"ellipse\") -- \"no\"", "ellipse"],
+    ["\"rect cut:6\",", "rect cut:6"],
+    ["rect |\n  hole:1,1,9,9\n\tcut:3\n", "rect | hole:1,1,9,9 cut:3"],
+    ["hyprshapes.rule({ class = \"x\" }, \"rect", "hyprshapes.rule({ class = \"x\" }, \"rect"]
+])
+    is(M.specFromPaste(lua), want, "pasted " + lua);
 is(M.specFromPaste("hyprshapes.rule(M,\n    \"rects:0,0,9,9 cut:14\")"), "rects:0,0,9,9 cut:14", "a rule over two lines");
 
 // the presets make shapes, and those of the examples are the examples' own

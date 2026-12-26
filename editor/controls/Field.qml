@@ -26,8 +26,10 @@ Rectangle {
     border.color: bad ? Theme.error : input.activeFocus ? Theme.accent : Theme.line
 
     onValueChanged: if (input.text !== value) {
+        // (typed text the owner writes another way, a ~ say: the cursor stays at its end)
+        const typing = input.activeFocus && input.cursorPosition === input.text.length;
         input.text = value;
-        input.cursorPosition = 0;
+        input.cursorPosition = typing ? input.text.length : 0;
     }
 
     function commit() {
@@ -45,7 +47,7 @@ Rectangle {
         verticalAlignment: TextInput.AlignVCenter
         color: Theme.text
         selectionColor: Theme.accent
-        selectedTextColor: Theme.onAccent
+        selectedTextColor: Theme.inkOnAccent
         font.pixelSize: Theme.normal
         font.family: field.mono ? Theme.mono : Application.font.family
         clip: true
@@ -69,9 +71,10 @@ Rectangle {
             field.commit();
             selectAll();
         }
-        Keys.onEscapePressed: event => {
+        // the typing given up; an owner that closes on it has its own handler
+        Keys.onEscapePressed: {
             input.text = field.value;
-            event.accepted = false;
+            input.focus = false;
         }
     }
     Label {

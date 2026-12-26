@@ -64,6 +64,17 @@ FocusScope {
         }
     }
 
+    // the drag given up: all as it was before it
+    function cancel() {
+        const g = grabbed;
+        grabbed = null;
+        guides = [];
+        telling = "";
+        if (g)
+            doc.restore(g.begin);
+        Qt.callLater(refit);
+    }
+
     // the handle at a place on the canvas; points win over the middles
     function handleAt(x, y) {
         let best = null, far = 11;
@@ -258,7 +269,7 @@ FocusScope {
                     visible: dot.mid && dot.hot
                     name: "plus"
                     size: 12
-                    color: Theme.onAccent
+                    color: Theme.inkOnAccent
                 }
             }
         }

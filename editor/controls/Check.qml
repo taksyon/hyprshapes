@@ -34,7 +34,7 @@ Item {
             radius: 7
             y: 2
             x: check.on ? 16 : 2
-            color: check.on ? Theme.onAccent : Theme.dim
+            color: check.on ? Theme.inkOnAccent : Theme.dim
             Behavior on x {
                 NumberAnimation {
                     duration: 100

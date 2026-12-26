@@ -140,6 +140,7 @@ Scope {
             width: parent.width / 2
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
+            textFormat: Text.PlainText
             color: Theme.dim
             text: tryit.error || "Drawn by hyprshapes"
         }

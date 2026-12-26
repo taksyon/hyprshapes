@@ -19,7 +19,7 @@ Singleton {
     readonly property color dim: dark ? "#969cab" : "#626978"
     readonly property color faint: dark ? "#5d6371" : "#9aa1af"
     readonly property color accent: dark ? "#6ea6ff" : "#2768e0"
-    readonly property color onAccent: dark ? "#0b1220" : "#ffffff"
+    readonly property color inkOnAccent: dark ? "#0b1220" : "#ffffff"
     readonly property color accentSoft: Qt.alpha(accent, dark ? 0.18 : 0.12)
     readonly property color guide: dark ? "#ff6fa3" : "#d6246e"
     readonly property color second: dark ? "#ffc067" : "#c26a00"

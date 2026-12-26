@@ -16,7 +16,8 @@ Row {
     property bool size: false
     property bool anchor: true
     property string unit: "px"
-    signal given(real v)
+    // how: {pct, fromEnd} when they were typed along with it, else null
+    signal given(real v, var how)
     signal anchored(var how)
 
     readonly property string edge: size ? (value.fromEnd ? (axis === "x" ? "right" : "bottom") : "size") : axis === "x" ? (value.fromEnd ? "right" : "left") : value.fromEnd ? "bottom" : "top"
@@ -24,7 +25,7 @@ Row {
     spacing: 3
 
     function step(d) {
-        num.given(Math.max(0, Number((value.v + d).toFixed(4))));
+        num.given(Math.max(0, Number((value.v + d).toFixed(4))), null);
     }
 
     Label {
@@ -41,16 +42,35 @@ Row {
         value: String(num.value.v)
         side: 7
         rightRoom: num.plain ? 14 : 0
-        // "50%" or "-8" typed here says unit and edge as well
+        // "50%", "50px" or "-8" typed here says unit and edge as well; where
+        // there is no such choice it is no number
         onEdited: text => {
-            const n = Spec.parseNum(text);
-            if (!n)
+            const inPx = /px\s*$/.test(text);
+            const n = Spec.parseNum(text.replace(/px\s*$/, ""));
+            if (!n || n.pct && (num.plain || inPx) || n.fromEnd && (num.plain || !num.anchor))
                 return;
-            if (!num.plain && (n.pct && !num.value.pct || n.fromEnd && !num.value.fromEnd))
-                num.anchored({ pct: n.pct || num.value.pct, fromEnd: n.fromEnd || num.value.fromEnd });
-            num.given(n.v);
+            const how = { pct: n.pct || !!num.value.pct && !inPx, fromEnd: n.fromEnd || !!num.value.fromEnd };
+            const same = num.plain || how.pct === num.value.pct && how.fromEnd === num.value.fromEnd;
+            num.given(n.v, same ? null : how);
         }
         input.inputMethodHints: Qt.ImhFormattedNumbersOnly
+        // the history is the shape's, not the field's: a half typed number goes
+        // back first, then Ctrl+Z is what it is on the canvas
+        input.Keys.onPressed: event => {
+            const z = event.key === Qt.Key_Z, y = event.key === Qt.Key_Y;
+            if (!(event.modifiers & Qt.ControlModifier) || !z && !y)
+                return;
+            event.accepted = true;
+            if (field.input.text !== field.value) {
+                field.input.text = field.value;
+                return;
+            }
+            let p = num.parent;
+            while (p && !p.stepHistory)
+                p = p.parent;
+            if (p)
+                p.stepHistory(y || event.modifiers & Qt.ShiftModifier);
+        }
         input.Keys.onUpPressed: event => num.step(event.modifiers & Qt.ShiftModifier ? 10 : 1)
         input.Keys.onDownPressed: event => num.step(event.modifiers & Qt.ShiftModifier ? -10 : -1)
 

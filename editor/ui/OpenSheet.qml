@@ -9,8 +9,8 @@ Sheet {
     id: sheet
 
     property string path: ""
-    readonly property bool qml: /\.qml$/i.test(path)
-    readonly property bool picture: /\.(png|jpe?g|webp|svg|gif|bmp)$/i.test(path)
+    readonly property bool qml: /^\/.*\.qml$/i.test(path)
+    readonly property bool picture: /^\/.*\.(png|jpe?g|webp|svg|gif|bmp)$/i.test(path)
     signal opened(string path)
 
     title: "Put a widget inside"
@@ -39,11 +39,12 @@ Sheet {
         mono: true
         value: sheet.path
         hint: "/path/to/widget.qml"
-        onTyped: t => sheet.path = t.replace(/^file:\/\//, "")
+        onTyped: t => sheet.path = files.full(t)
         input.Keys.onReturnPressed: sheet.go()
         input.Keys.onEscapePressed: sheet.close()
     }
     FileList {
+        id: files
         anchors.top: field.bottom
         anchors.topMargin: 8
         anchors.bottom: warning.top

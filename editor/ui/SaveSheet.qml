@@ -80,11 +80,12 @@ Sheet {
         width: parent.width
         mono: true
         value: sheet.path
-        onTyped: t => sheet.path = t
+        onTyped: t => sheet.path = files.full(t)
         input.Keys.onReturnPressed: sheet.go()
         input.Keys.onEscapePressed: sheet.close()
     }
     FileList {
+        id: files
         anchors.top: field.bottom
         anchors.topMargin: 8
         anchors.bottom: words.top
@@ -104,6 +105,7 @@ Sheet {
         color: sheet.error || sheet.exists || sheet.config ? Theme.error : Theme.dim
         text: sheet.error ? sheet.error
             : sheet.config ? "That is Hyprland's own config: this editor does not write to it. Copy the rule into it, or save beside it and dofile() that."
+            : !sheet.named ? "Give the file's whole path, from / or ~/."
             : sheet.exists ? "This file is there already. Replace all of it?" : "A new file with just this in it."
     }
     Row {

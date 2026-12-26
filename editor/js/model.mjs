@@ -334,7 +334,8 @@ export function move(spec, sel, dx, dy, w, h, opts) {
     const at = (part.type === "rects" ? Math.max(0, sel.item) : 0) * 4;
     const b = S.resolveBox(part.nums, at, w, h);
     const slide = (i, lo, size, d, total, axis) => {
-        const top = Math.max(0, total - size);
+        // (one that reaches past the far edge already is not pulled in)
+        const top = Math.max(0, total - size, lo);
         let px = limit(lo + d, 0, top);
         let n = null;
         for (const edge of [0, size, size / 2]) {
@@ -529,6 +530,9 @@ export function convert(spec, partIndex, type, w, h) {
         }
     }
     out.parts[partIndex] = { type: type, nums: nums };
+    // a hole needs something to be cut from
+    if (out.parts.every(p => p.type === "hole"))
+        out.parts.unshift({ type: "rect", nums: [] });
     return out;
 }
 
@@ -632,13 +636,73 @@ export function luaText(form, text, match, size) {
         + "hyprshapes.rule(" + m + ", " + luaString(text) + ")";
 }
 
-// the spec in a pasted text: a bare spec, or the last string of a pasted
-// rule() or set() line
+// the Lua string that starts at `at`: {text, end}, or null for none
+function luaRead(s, at) {
+    const long = /^\[(=*)\[/.exec(s.substring(at, at + 40));
+    if (long) {
+        const from = at + long[0].length, to = s.indexOf("]" + long[1] + "]", from);
+        return to < 0 ? null : { text: s.substring(from, to), end: to + long[0].length };
+    }
+    const q = s[at];
+    if (q !== "\"" && q !== "'")
+        return null;
+    let out = "";
+    for (let i = at + 1; i < s.length; ++i) {
+        if (s[i] === q)
+            return { text: out, end: i + 1 };
+        if (s[i] === "\\") {
+            ++i;
+            out += s[i] === "n" || s[i] === "t" || s[i] === "r" ? " " : s[i];
+        } else
+            out += s[i];
+    }
+    return null;
+}
+
+// the second argument of the call whose "(" is before `at`, when it is a string
+function secondArgument(s, at) {
+    let depth = 0, args = 0;
+    for (let i = at; i < s.length && depth >= 0;) {
+        const lua = luaRead(s, i);
+        if (lua) {
+            if (!depth && args === 1)
+                return lua.text;
+            i = lua.end;
+            continue;
+        }
+        if (s.startsWith("--", i)) {
+            const long = luaRead(s, i + 2), end = s.indexOf("\n", i);
+            i = long && s[i + 2] === "[" ? long.end : end < 0 ? s.length : end;
+            continue;
+        }
+        if ("({[".includes(s[i]))
+            ++depth;
+        else if (")}]".includes(s[i]))
+            --depth;
+        else if (s[i] === "," && !depth)
+            ++args;
+        ++i;
+    }
+    return null;
+}
+
+// the spec in a pasted text: a bare spec, or the one in the first rule() or
+// set() line of some Lua; on one line, as the plugin's own examples are
 export function specFromPaste(text) {
-    const t = text.trim();
-    if (!/hyprshapes/.test(t))
-        return t;
-    const re = /(?:hyprshapes\.rule|hyprshapes\.set)\s*\(\s*(?:\{[^}]*\}|"(?:[^"\\]|\\.)*"|[\w.]+)\s*,\s*"((?:[^"\\]|\\.)*)"/;
-    const m = re.exec(t) || /\bhyprshapes\s*=\s*"((?:[^"\\]|\\.)*)"/.exec(t);
-    return m ? m[1].replace(/\\n/g, " ").replace(/\\(.)/g, "$1") : t;
+    const flat = s => s.replace(/\s+/g, " ").trim();
+    if (/hyprshapes/.test(text)) {
+        const calls = /\bhyprshapes\.(?:rule|set)\s*\(/g;
+        for (let m = calls.exec(text); m; m = calls.exec(text)) {
+            const spec = secondArgument(text, m.index + m[0].length);
+            if (spec !== null)
+                return flat(spec);
+        }
+        const field = /\bhyprshapes\s*=\s*(?=["'[])/.exec(text);
+        const spec = field && luaRead(text, field.index + field[0].length);
+        if (spec)
+            return flat(spec.text);
+    }
+    // a spec copied with its quotes on
+    const quoted = /^(["'])([^"']*)\1[,)]*$/.exec(text.trim());
+    return flat(quoted ? quoted[2] : text);
 }
