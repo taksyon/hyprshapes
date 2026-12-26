@@ -173,18 +173,23 @@ hyprshapes-editor --spec "rect cut:14" --size 420x300 my-widget.qml
   or inside a `ShellRoot`, the content is shown and the window itself never
   opens. Its size and its `mask` (the region an `input` shape follows) are
   taken over. **Loading a file runs its code, as you**: the editor asks
-  first, and never loads one by itself. A widget that needs a whole shell
-  round it, or an app that is not QML, can be shown as a picture instead.
+  first, and never loads one by itself. An error that keeps it from loading
+  is shown on the canvas; what it says while it runs goes to the terminal.
+  A QtQuick `Window` inside another item does open. A widget that needs a
+  whole shell round it, or an app that is not QML, can be shown as a picture
+  instead.
 - **Out again.** Copy the spec, the `hyprshapes.rule(...)` line or a `set()`
-  call, or save it as a file of its own. A pasted spec or rule (Ctrl+V) can
-  be edited. The editor never writes to Hyprland's config.
+  call, or save it as a file of its own. A pasted spec, rule or whole Lua
+  file with one in it (Ctrl+V) can be edited. The editor never writes to
+  Hyprland's config.
 - **Try it**, off until pressed, opens a window of the editor's own and has
   the running plugin give it the shape, through `hyprctl eval`.
 
-Keys: Ctrl+Z / Ctrl+Shift+Z, arrows (Shift: by 10), Delete, `[` and `]` for
-the point before and after, `G` grid, `S` snapping, Ctrl+wheel zoom, Ctrl+0
-fit, Ctrl+E type the spec, Ctrl+C copy it, Ctrl+Shift+C copy
-the Lua, Ctrl+V paste, Ctrl+O open, Ctrl+S save, Ctrl+T try it.
+Keys: Ctrl+Z / Ctrl+Shift+Z, Escape in a drag to give it up, arrows (Shift:
+by 10), Delete, `[` and `]` for the point before and after, `G` grid, `S`
+snapping, Ctrl+wheel zoom, Ctrl+0 fit, Ctrl+E type the spec, Ctrl+C copy it,
+Ctrl+Shift+C copy the Lua, Ctrl+V paste, Ctrl+O open, Ctrl+S save, Ctrl+T try
+it.
 
 The editor works a spec out with its own copy of the plugin's code, in
 JavaScript. `make test` holds the two to each other over thousands of specs

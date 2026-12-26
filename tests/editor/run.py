@@ -233,6 +233,12 @@ class Rig:
         # a corner of the canvas with nothing in it, for the keyboard
         self.click(12, 60)
 
+    def pixels(self, x, y, w, h):
+        """that part of the screen, as (r, g, b)"""
+        r = subprocess.run(["grim", "-t", "ppm", "-g", "%d,%d %dx%d" % (x, y, w, h), "-"], env=self.env, capture_output=True, timeout=30, check=True).stdout
+        data = r[-w * h * 3:]
+        return [tuple(data[i:i + 3]) for i in range(0, len(data), 3)]
+
     def shot(self, name):
         if self.out:
             self.mouse.move(6, SIZE[1] - 4)
@@ -335,6 +341,121 @@ def boxes_and_numbers(r):
 
 
 @check
+def fields_and_keys(r):
+    # one step back for a number typed with its unit and edge
+    r.paste("rects:40,40,200,120;300,200,50,50")
+    r.press("box0")
+    n = r.state()["past"]
+    r.fill("numX.value", "-5%")
+    s = r.until(lambda s: s["text"].startswith("rects:-5%,40,"), "unit, edge and value")
+    same(s["past"], n + 1, "steps in the history")
+    r.fill("numH.value", "50px")
+    r.until(lambda s: s["text"].startswith("rects:-5%,40,200,50;"), "a value with px on it")
+    # Ctrl+Z in the field is the shape's
+    r.key("ctrl", "z")
+    r.until(lambda s: s["text"].startswith("rects:-5%,40,200,120;"), "undo with the field still focused")
+    r.key("ctrl", "z")
+    r.until(lambda s: s["text"].startswith("rects:40,40,200,120;"), "and once more")
+    r.key("ctrl", "shift", "z")
+    r.until(lambda s: s["text"].startswith("rects:-5%,40,200,120;"), "redo there")
+    r.key("ctrl", "z")
+    # a typed number counts when something else is pressed, without Enter
+    r.press("numW.value")
+    r.key("ctrl", "a")
+    r.type("72")
+    r.press("copySpec")
+    same(r.clip(), "rects:40,40,72,120;300,200,50,50", "copied with the number just typed")
+    # and Delete is the shape's again then
+    r.fill("numW.value", "80")
+    r.press("box1")
+    r.key("Delete")
+    r.until(lambda s: s["text"] == "rects:40,40,80,120", "the second box deleted")
+    # Escape in a field gives up the typing, not the selection nor the keyboard
+    r.press("numW.value")
+    r.type("5")
+    r.key("Escape")
+    r.key("Right")
+    r.until(lambda s: s["text"] == "rects:41,40,80,120", "an arrow after Escape in a field")
+    r.press("spec")
+    r.key("Escape")
+    r.key("Right")
+    r.until(lambda s: s["text"] == "rects:42,40,80,120", "an arrow after Escape in the spec")
+    # no unit and no edge where there are none
+    r.fill("size.w.value", "50%")
+    same(r.state()["w"], 420, "a width of 50%")
+    r.press("mods.cut")
+    r.fill("convex.value", "-30")
+    same(r.state()["text"], "rects:42,40,80,120 cut:14", "a cut of -30")
+    # a menu by keyboard
+    r.press("kind")
+    for k in ("Down", "Down", "Down", "Return"):
+        r.key(k)
+    r.until(lambda s: s["text"].startswith("poly:42 40,122 40,"), "the third kind of the menu")
+
+
+@check
+def drag_given_up(r):
+    s = r.paste("rects:40,40,200,120;300,200,50,50")
+    z, (ox, oy), n = s["zoom"], s["origin"], s["past"]
+    for key in ("Escape", "Delete"):
+        # its keyboard is there from before the press: one that comes and goes
+        # in a drag ends the drag
+        keys = r.start("keys", ["wtype", "-s", "1000", "-k", key, "-s", "1000"])
+        time.sleep(0.3)
+        r.mouse.move(ox + 100 * z, oy + 80 * z)
+        r.mouse.button(True)
+        time.sleep(0.05)
+        r.mouse.move(ox + 120 * z, oy + 100 * z)
+        r.until(lambda s: s["text"].startswith("rects:60,60,"), "a drag under way")
+        time.sleep(1)
+        r.mouse.move(ox + 140 * z, oy + 100 * z)
+        time.sleep(0.1)
+        r.mouse.button(False)
+        time.sleep(0.1)
+        s = r.state()
+        if key == "Escape":
+            same((s["text"], s["past"]), ("rects:40,40,200,120;300,200,50,50", n), "after Escape in a drag")
+        else:
+            same((s["text"], s["past"]), ("rects:80,60,200,120;300,200,50,50", n + 1), "Delete in a drag")
+        keys.wait(5)
+        r.procs.remove(keys)
+
+
+@check
+def limits(r):
+    # edited past what the plugin takes, it says so
+    spec = " | ".join("poly:" + ",".join("%d.%02d1%% %d.%02d1%%" % (at + (i if i < 32 else 63 - i) // 2, i, 10 + (0 if i < 32 else 9), i) for i in range(64)) for at in (1, 26, 51, 76))
+    r.paste(spec)
+    for _ in range(4):
+        r.press("addPart")
+        r.press("menu.hole")
+    s = r.state()
+    true(len(s["text"]) > 4096, "a spec that long: %d" % len(s["text"]))
+    same(s["error"], "spec longer than 4096 characters", "what is wrong with it")
+    # a lone part made a hole still has something to be cut from
+    r.paste("rects:20,20,200,100")
+    r.press("kind")
+    r.press("menu.hole")
+    s = r.until(lambda s: "hole" in s["text"], "a hole")
+    same((s["text"], s["error"], s["sel"]), ("rect | hole:20,20,200,100", "", {"part": 1, "item": -1}), "the window with a hole")
+
+
+@check
+def long_list(r):
+    # the point picked on the canvas is brought into view in the panel, and
+    # what is below the list stays on screen
+    r.paste("ellipse")
+    r.press("kind")
+    r.press("menu.poly")
+    r.press("part0")
+    r.click(*r.at("handle", "point 20"))
+    time.sleep(0.2)
+    true(r.at("spot", "pointY.value")[1] < SIZE[1] - 150, "its fields are in view: %s" % (r.at("spot", "pointY.value"),))
+    true(r.at("spot", "size.w")[1] < SIZE[1] - 20, "the sample window's too")
+    r.shot("long-list")
+
+
+@check
 def corners(r):
     r.paste("cross:40%,40%")
     r.press("mods.round")
@@ -415,6 +536,15 @@ def text_and_clipboard(r):
     r.wait(lambda: 'unknown part: "circle"' in r.ipc("text", "toast"), "the reason")
     same(r.state()["text"], "ellipse round:3", "the shape stays")
     # typed: the shape follows, and an unfinished spec keeps the last one
+    # nor is it markup: a pasted picture's address is only text
+    r.clip("<b>bold</b><img src=\"file:///x.png\" width=9 height=300>")
+    r.key("ctrl", "v")
+    r.wait(lambda: "<b>" in r.ipc("text", "toast"), "the reason")
+    true(r.at("spot", "toast")[1] > r.at("spot", "copySpec")[1] - 70, "the message is one line of text")
+    # Lua written another way, and a spec over several lines
+    r.clip("-- hyprshapes.rule(match, spec)\nhyprshapes.rule({ class = '^(a{2})$' }, 'rect\n   cut:9')")
+    r.key("ctrl", "v")
+    r.until(lambda s: s["text"] == "rect cut:9", "the spec of Lua in single quotes")
     r.press("spec")
     r.key("ctrl", "a")
     r.type("cross:30%,30")
@@ -541,6 +671,15 @@ def window_widgets(r):
     r.cmd("grim", "-g", "0,0 160x80", os.path.join(r.work, "picture.png"))
     s = r.load(os.path.join(r.work, "picture.png"))
     same((s["guest"]["kind"], s["w"], s["h"]), ("image", 160, 80), "a picture")
+    # a window that comes later
+    s = r.load(r.file("plain/late.qml", "import QtQuick\nimport Quickshell\nShellRoot {\n    LazyLoader {\n        loading: true\n        FloatingWindow { implicitWidth: 230; implicitHeight: 95; Rectangle { anchors.fill: parent; color: \"teal\" } }\n    }\n}\n"))
+    s = r.until(lambda s: s["guest"]["shown"], "the window of a LazyLoader")
+    same((s["guest"]["error"], s["guest"]["windows"], s["w"], s["h"]), ("", 1, 230, 95), "it")
+    same(r.windows(), ["hyprshapes editor"], "not opened either")
+    # files that are not there, or not to be read, in plain words
+    same(r.load(os.path.join(r.work, "plain/nothing.qml"))["guest"]["error"], "There is no such file.", "a missing file")
+    os.makedirs(os.path.join(r.work, "plain/folder.qml"))
+    same(r.load(os.path.join(r.work, "plain/folder.qml"))["guest"]["error"], "That is not a file.", "a directory")
     # what has no window says so
     s = r.load(r.file("plain/none.qml", "import QtQml\nQtObject {}\n"))
     true("no window in it" in s["guest"]["error"], "a file with nothing to show: " + s["guest"]["error"])
@@ -550,14 +689,19 @@ def window_widgets(r):
 
 @check
 def example_widget(r):
-    path = os.path.join(REPO, "examples", "orb-clock", "shell.qml")
-    if not os.path.exists(path):
-        return
-    s = r.load(path)
-    same((s["guest"]["error"], s["w"], s["h"]), ("", 360, 360), "the orb clock")
-    r.paste("ellipse")
-    time.sleep(0.5)
-    r.shot("orb-clock")
+    # every example's window, with the spec out of its own hyprland.lua
+    sizes = {"orb-clock": (360, 360), "triad-player": (420, 380), "cross-dpad": (320, 320), "morph-blob": (480, 480), "hex-hive": (400, 380), "speech-bubble": (440, 220), "cut-plate": (760, 480), "lens": (320, 320)}
+    for name, size in sizes.items():
+        s = r.load(os.path.join(REPO, "examples", name, "shell.qml"))
+        same((s["guest"]["error"], s["guest"]["windows"], (s["w"], s["h"])), ("", 1, size), name)
+        with open(os.path.join(REPO, "examples", name, "hyprland.lua")) as f:
+            r.clip(f.read())
+        r.empty()
+        r.key("ctrl", "v")
+        r.wait(lambda: "Spec pasted" in r.ipc("text", "toast"), "the spec of " + name)
+        same(r.state()["error"], "", "the shape of " + name)
+        r.shot(name)
+    same(r.windows(), ["hyprshapes editor"], "no window of theirs")
 
 
 @check
@@ -582,6 +726,9 @@ def saving(r):
     r.shot("save")
     r.press("saveGo")
     r.wait(lambda: lua in open(target).read(), "replaced when asked twice")
+    # from the home directory, as one types it
+    save("~/mine.lua")
+    r.wait(lambda: os.path.exists(os.path.join(r.env["HOME"], "mine.lua")), "a file in ~")
     # Hyprland's config is never written
     conf = r.file("hypr/hyprland.lua", "mine\n")
     save(conf)
@@ -598,7 +745,20 @@ def light(r):
     r.press("theme")
     r.until(lambda s: s["dark"] != was, "the other theme")
     r.shot("light" if was else "dark")
+    # the one main button: white on blue in the light, dark on light blue in the dark
+    r.empty()
+    r.key("ctrl", "s")
+    x, y = r.at("spot", "saveGo")
+    seen = r.pixels(int(x) - 16, int(y) - 8, 32, 16)
+    true(any(min(p) > 235 for p in seen) if was else any(max(p) < 90 for p in seen), "its text can be read")
+    r.key("Escape")
     r.press("theme")
+    # a small window: nothing of the bottom bar under the side panel
+    r.cmd("swaymsg", "output HEADLESS-1 resolution 900x600")
+    r.mouse.size = (900, 600)
+    r.wait(lambda: r.at("spot", "theme")[0] < 900, "the small window")
+    true(r.at("spot", "save")[0] < 900 - 292 - 14, "the last button of the bar is in it")
+    r.shot("small")
 
 
 @check
