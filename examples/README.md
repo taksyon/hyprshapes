@@ -31,6 +31,11 @@ paints exactly the geometry of its spec, so the two line up.
 Live changes: `hyprctl eval 'hl.plugin.hyprshapes.set("title:hyprshapes-demo:<name>", "<spec>")'`
 and `...clear("title:hyprshapes-demo:<name>")`.
 
+To see or change a shape by hand, open the widget in the
+[shape editor](../README.md#the-shape-editor), which also has these shapes
+under "Start from":
+`../editor/hyprshapes-editor --spec "poly:210 8,412 372,8 372 round:22" triad-player/shell.qml`
+
 ## orb-clock
 
 A neon glass analog clock with a day-progress arc and world-time readouts.

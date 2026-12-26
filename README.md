@@ -70,8 +70,9 @@ After a Hyprland update, run `hyprpm update`.
 cd packaging/arch && makepkg -si   # builds the latest commit
 ```
 
-This installs `/usr/lib/hyprland/plugins/hyprshapes.so` and the Lua helper
-at `/usr/share/hyprshapes/hyprshapes.lua`. Load it from `hyprland.lua` with
+This installs `/usr/lib/hyprland/plugins/hyprshapes.so`, the Lua helper
+at `/usr/share/hyprshapes/hyprshapes.lua` and the
+[shape editor](#the-shape-editor) (which needs `quickshell`). Load it from `hyprland.lua` with
 `hl.plugin.load("/usr/lib/hyprland/plugins/hyprshapes.so")`.
 
 ### Nix
@@ -85,7 +86,8 @@ hyprshapes.packages.${system}.hyprshapes.override { hyprland = config.programs.h
 
 That gives you `lib/libhyprshapes.so` and `share/hyprshapes/hyprshapes.lua`.
 Load it with `hl.plugin.load("${pkg}/lib/libhyprshapes.so")` in your
-`hyprland.lua`.
+`hyprland.lua`. The [shape editor](#the-shape-editor) is a package of its own,
+`hyprshapes.packages.${system}.hyprshapes-editor`.
 
 ### From source
 
@@ -96,7 +98,7 @@ later (C++26).
 ```sh
 make                          # hyprshapes.so
 make test                     # unit tests, no Hyprland needed
-sudo make install             # /usr/lib/hyprland/plugins + the Lua helper
+sudo make install             # /usr/lib/hyprland/plugins, the Lua helper, the editor
 ```
 
 ## Quick start
@@ -137,6 +139,56 @@ Check what is going on with
 `hyprctl eval 'error(hl.plugin.hyprshapes.status())'`. `hyprctl eval`
 prints only `ok` or an error, so `status()` is passed to `error()` to see
 its text.
+
+## The shape editor
+
+![The shape editor: a loaded widget in the middle with the outline and its handles over it, the parts of the shape and their numbers on the right, the spec and the rule it makes below](docs/shots/editor.png)
+
+`hyprshapes-editor` draws a shape with the mouse and gives you the spec, or
+the whole rule, to paste into `hyprland.lua`. It is a
+[Quickshell](https://quickshell.org) app (0.3 or later): that is the only
+thing it needs, and only the editor needs it, not the plugin.
+
+```sh
+hyprshapes-editor                         # installed (Arch package, make install)
+nix run github:taksyon/hyprshapes#hyprshapes-editor
+editor/hyprshapes-editor                  # from a checkout, nothing to build
+hyprshapes-editor --spec "rect cut:14" --size 420x300 my-widget.qml
+```
+
+- **Parts.** Every part of the language below has handles: the corners and
+  points, a box's eight sides, a cross's bars, how much is cut or rounded.
+  Each number is also a field, with its unit (px or %) and the edge it is
+  measured from; changing either keeps the place. Hold Alt while dragging to
+  leave the grid and the snapping, Shift to go straight.
+- **One corner on its own.** The language has one `cut:` or `round:` for the
+  whole shape. To treat a single corner, turn the part into a polygon and cut
+  or round that point: it is written as points.
+- **Sizes.** Drag the sample window, or run it from its smallest to its
+  largest size, to see what per cent and far edges do. Sizes at which there
+  would be no shape are listed.
+- **Your widget inside.** Open a `.qml` file (or drop it on the canvas) and
+  it is shown live under the outline, loaded again whenever it changes. An
+  Item is shown as it is; of a `FloatingWindow` or `PanelWindow`, at the root
+  or inside a `ShellRoot`, the content is shown and the window itself never
+  opens. Its size and its `mask` (the region an `input` shape follows) are
+  taken over. **Loading a file runs its code, as you**: the editor asks
+  first, and never loads one by itself. A widget that needs a whole shell
+  round it, or an app that is not QML, can be shown as a picture instead.
+- **Out again.** Copy the spec, the `hyprshapes.rule(...)` line or a `set()`
+  call, or save it as a file of its own. A pasted spec or rule (Ctrl+V) can
+  be edited. The editor never writes to Hyprland's config.
+- **Try it**, off until pressed, opens a window of the editor's own and has
+  the running plugin give it the shape, through `hyprctl eval`.
+
+Keys: Ctrl+Z / Ctrl+Shift+Z, arrows (Shift: by 10), Delete, `[` and `]` for
+the point before and after, `G` grid, `S` snapping, Ctrl+wheel zoom, Ctrl+0
+fit, Ctrl+E type the spec, Ctrl+C copy it, Ctrl+Shift+C copy
+the Lua, Ctrl+V paste, Ctrl+O open, Ctrl+S save, Ctrl+T try it.
+
+The editor works a spec out with its own copy of the plugin's code, in
+JavaScript. `make test` holds the two to each other over thousands of specs
+and sizes.
 
 ## The shape language
 
@@ -370,8 +422,11 @@ brings, those windows are rectangles with Hyprland's own border again.
 
 - `make test`: the unit tests (the shape language, the outline geometry,
   hit testing, the draw decisions). They are plain C++ and need no
-  Hyprland.
-- `nix flake check`: the unit tests, plus a NixOS VM test that runs the
+  Hyprland. With `node` there, also the editor's shape code against the
+  plugin's (`tests/editor/compare.mjs`).
+- `tests/editor/run.py`: the editor used with mouse and keyboard in a
+  headless sway of its own (the flake check `editor`).
+- `nix flake check`: all of these, plus a NixOS VM test that runs the
   plugin in a real Hyprland. The VM test is in [tests/vm](tests/vm).
 - `nix develop`: a shell with the Hyprland headers.
 
@@ -379,7 +434,10 @@ Source layout: `src/main.cpp` registers the plugin and its options,
 `src/Shape.cpp` tracks which windows are shaped, `src/ShapeDecoration.cpp`
 draws the border and shadow, and `src/ShapeInput.cpp` hooks the window hit
 test for pass-through. `src/shape/` holds the Hyprland-free parts: the
-shape language, the geometry and the shaders.
+shape language, the geometry and the shaders. `editor/` is the shape editor:
+`js/spec.mjs` is its twin of `src/shape/ShapeSpec.cpp` and `ShapeGeom.cpp`
+(change them together), `js/model.mjs` what editing does to a spec, `ui/` and
+`controls/` the window, `guest/` and `shim/` how a widget is loaded.
 
 ## License
 
