@@ -17,6 +17,12 @@ file=$(realpath -s -- "$1")
 dest=$2
 shim=$3
 max=4000
+
+# said to the user as it stands
+[ -e "$file" ] || { echo "There is no such file." >&2; exit 3; }
+[ -f "$file" ] || { echo "That is not a file." >&2; exit 3; }
+[ -r "$file" ] || { echo "The file may not be read." >&2; exit 3; }
+
 dir=$(dirname -- "$file")
 
 # leftovers of editors that are gone (DEST is BASE/PID/N)
@@ -36,7 +42,7 @@ done
 qs=$root
 if [ -z "$root" ]; then
     root=$dir
-    up=$(cat -- "$dir"/*.qml | grep -oE '"(\.\./)+' | tr -dc './"\n' | awk '{ n = gsub(/\.\.\//, ""); if (n > m) m = n } END { print m + 0 }')
+    up=$(cat -- "$dir"/*.qml 2>/dev/null | grep -oE '"(\.\./)+' | tr -dc './"\n' | awk '{ n = gsub(/\.\.\//, ""); if (n > m) m = n } END { print m + 0 }')
     while [ "$up" -gt 0 ] && [ "$root" != / ]; do
         root=$(dirname -- "$root")
         up=$((up - 1))
@@ -67,7 +73,8 @@ printf '%s\n' "$root"
 
 find "$dest" -name '*.qml' | while IFS= read -r f; do
     src=${f#"$dest"}
-    [ -f "$src" ] || continue
+    # (one beside it that cannot be read is no reason to stop)
+    [ -f "$src" ] && [ -r "$src" ] || continue
     rm -f -- "$f"
     awk -v shim="$shim" -v qs="$qs" -v base="$dest" -v root="$root" '
         { line[NR] = $0 }

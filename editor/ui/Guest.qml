@@ -136,10 +136,34 @@ Item {
         else if (made.contentItem !== undefined)
             windows = [made];
         else {
+            // (late() goes on from here if one comes after all)
             error = "This file makes a " + (type || "thing") + " with no window in it, so there is nothing to show under the outline. Load the file of the window or of the Item itself, or a picture of the widget instead.";
             return;
         }
         pick(0);
+    }
+    // Windows may come and go while it runs (a LazyLoader, a list of screens):
+    // the one shown stays as long as it is there.
+    function late() {
+        if (!root || root instanceof Item)
+            return;
+        const now = shims.guests.windows, was = win;
+        if (!now.length)
+            return;
+        const at = now.indexOf(was);
+        windows = now;
+        if (at >= 0)
+            current = at;
+        else {
+            error = "";
+            pick(0);
+        }
+    }
+    Connections {
+        target: guest.shims ? guest.shims.guests : null
+        function onWindowsChanged() {
+            Qt.callLater(guest.late);
+        }
     }
     function pick(i) {
         current = i;
@@ -262,7 +286,7 @@ Item {
                 guest.busy = false;
                 if (code !== 0) {
                     guest.drop();
-                    guest.error = "The file could not be copied to load it: " + said.text.trim();
+                    guest.error = (code === 3 ? "" : "The file could not be copied to load it: ") + said.text.trim();
                     return;
                 }
                 const files = made.text.trim().split("\n").slice(1);
