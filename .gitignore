@@ -1,6 +1,8 @@
 *.so
 *.o
 hyprshapes-tests
+hyprshapes-outlines
+__pycache__/
 build/
 result
 result-*
