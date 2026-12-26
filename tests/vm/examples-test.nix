@@ -5,7 +5,9 @@
 # its run.sh would, waited for, its line of hl.plugin.hyprshapes.status()
 # checked (shaped, no parse error), a full grim screenshot and a crop
 # around the window taken, then closed. At the end one composed picture
-# with several examples on screen together. $out: <name>.png,
+# with several examples on screen together, and the shape editor's "Try it"
+# against the real plugin (editor-try.png; the rest of the editor is tested
+# by the flake check `editor`). $out: <name>.png,
 # crops/<name>.png, status/<name>.txt, composed.png, results.json,
 # results-summary.txt. The flake exposes it as checks.<system>.examples.
 # By hand, from the repository root:
@@ -13,6 +15,7 @@
 #     pkgs = import <nixpkgs> { }; }'
 #
 # pkgs, plugin, src  as in shapes-test.nix
+# editor    the shape editor's package
 # strict    true: the build fails when an example does. false (default):
 #           PASS/FAIL per example is recorded in results.json and the build
 #           succeeds; it still fails if the test script itself crashes.
@@ -20,6 +23,7 @@
 {
   pkgs,
   plugin ? pkgs.callPackage ../../nix/package.nix { },
+  editor ? pkgs.callPackage ../../nix/editor.nix { },
   src ? ../..,
   strict ? false,
   nonce ? "",
@@ -138,6 +142,7 @@ pkgs.testers.runNixOSTest {
         pkgs.grim
         pkgs.jq
         pkgs.quickshell
+        editor
         pkgs.qt6.qtdeclarative # QtQuick.Shapes, QtQuick.Effects
         pkgs.qt6.qtsvg
         pkgs.python3

@@ -231,6 +231,40 @@ def composed():
         stop(name)
 
 
+def editor():
+    # the shape editor's "Try it": Ctrl+T opens a window of its own that the
+    # plugin gives the shape, and takes it away again
+    log("editor")
+    run_cmd = 'hyprshapes-editor --spec "cross:40%,40% cut:12" --size 420x300 >/tmp/ex-editor.log 2>&1'
+    dsp(f"hl.dsp.exec_cmd({lq('sh -c ' + shlex.quote(run_cmd))})")
+    c = wait_title("hyprshapes editor", timeout=60)
+    if not c:
+        _, lg = machine.execute("tail -n 40 /tmp/ex-editor.log")
+        rec("editor-try", False, "no editor window; log: " + lg[-600:])
+        return
+    dsp(f"hl.dsp.focus({{ window = {lq('address:' + c['address'])} }})")
+    time.sleep(3)
+    machine.send_key("ctrl-t")
+    title = f"hyprshapes-editor preview {c['pid']}"
+    p = wait_title(title, timeout=20)
+    time.sleep(2)
+    st = status_text()
+    (OUT / "status" / "editor.txt").write_text(st)
+    grim("editor").save(OUT / "editor-try.png")
+    (OUT / "shot-editor.png").unlink(missing_ok=True)
+    l = line_for(st, title) or ""
+    ok = bool(p) and " error: " not in l and " shaped," in l
+    if ok:
+        dsp(f"hl.dsp.focus({{ window = {lq('address:' + c['address'])} }})")
+        time.sleep(1)
+        machine.send_key("ctrl-t")
+        time.sleep(3)
+        ok = not any(x.get("title") == title for x in clients())
+        l += "" if ok else "; its window stayed open"
+    rec("editor-try", ok, l.strip() or "no status line for the preview window")
+    machine.execute(f"kill {int(c['pid'])}; true")
+
+
 crashed = None
 try:
     machine.wait_for_unit("multi-user.target")
@@ -254,6 +288,10 @@ try:
         composed()
     except Exception:
         rec("composed", False, "test error: " + traceback.format_exc()[-800:])
+    try:
+        editor()
+    except Exception:
+        rec("editor-try", False, "test error: " + traceback.format_exc()[-800:])
     _, hl_log = machine.execute("cat /tmp/hypr/*/hyprland.log 2>/dev/null | grep -i hyprshapes | tail -n 300")
     (OUT / "hyprland-hyprshapes.log").write_text(hl_log)
 except Exception:

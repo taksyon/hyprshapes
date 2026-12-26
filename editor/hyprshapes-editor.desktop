@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=hyprshapes editor
+GenericName=Window shape editor
+Comment=Draw the outline of a window for the hyprshapes plugin
+Exec=hyprshapes-editor
+Icon=applications-graphics
+Terminal=false
+Categories=Utility;Graphics;
+Keywords=hyprland;window;shape;outline;
+StartupWMClass=org.hyprshapes.editor

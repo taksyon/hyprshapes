@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     container: archlinux:latest
     steps:
-      - run: pacman -Syu --noconfirm --needed base-devel git hyprland pixman libdrm
+      - run: pacman -Syu --noconfirm --needed base-devel git hyprland pixman libdrm nodejs
       - uses: actions/checkout@v4
       - run: make test
       - run: make
@@ -22,6 +22,24 @@ jobs:
       - uses: cachix/install-nix-action@v31
       - run: nix build .#hyprshapes -L
       - run: nix build .#checks.x86_64-linux.unit -L
+  editor:
+    # the shape editor used with mouse and keyboard in a headless sway
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - run: nix build .#hyprshapes-editor -L
+      - run: nix build .#checks.x86_64-linux.editor -L --out-link editor-result
+      - name: copy pictures
+        if: always()
+        run: |
+          mkdir -p editor-shots
+          if [ -e editor-result ]; then cp -rL --no-preserve=mode editor-result/. editor-shots/; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editor-shots
+          path: editor-shots
   vm:
     # the plugin live in Hyprland inside a NixOS test VM (needs KVM)
     runs-on: ubuntu-latest
