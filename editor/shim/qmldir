@@ -1,0 +1,6 @@
+# editor/shim/qmldir: imported last into every loaded widget (guest/mirror.sh)
+singleton Guests 1.0 Guests.qml
+FloatingWindow 1.0 FloatingWindow.qml
+PanelWindow 1.0 PanelWindow.qml
+internal HiddenFloating 1.0 HiddenFloating.qml
+internal HiddenPanel 1.0 HiddenPanel.qml
