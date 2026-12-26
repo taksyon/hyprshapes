@@ -1,0 +1,45 @@
+#!/bin/sh
+# editor/hyprshapes-editor
+# Starts the shape editor: from a checkout as it is, or installed, with the
+# editor in ../share/hyprshapes/editor. Needs quickshell (0.3 or later).
+set -eu
+
+usage() {
+    cat <<'END'
+hyprshapes-editor [--spec SPEC] [--size WxH] [WIDGET.qml | PICTURE]
+  Draws the outline of a window for the hyprshapes plugin.
+  --spec SPEC   start with this shape (a spec, or a pasted hyprshapes.rule line)
+  --size WxH    the sample window's size
+  WIDGET.qml    offer to load this file under the outline (it asks first:
+                loading a file runs it)
+END
+}
+
+while [ $# -gt 0 ]; do
+    case $1 in
+        -h | --help) usage; exit 0 ;;
+        --spec | --size)
+            [ $# -gt 1 ] || { usage >&2; exit 2; }
+            if [ "$1" = --spec ]; then export HYPRSHAPES_EDITOR_SPEC="$2"; else export HYPRSHAPES_EDITOR_SIZE="$2"; fi
+            shift 2 ;;
+        --) shift; break ;;
+        -*) usage >&2; exit 2 ;;
+        *) break ;;
+    esac
+done
+if [ $# -gt 0 ]; then
+    HYPRSHAPES_EDITOR_FILE=$(realpath -- "$1")
+    export HYPRSHAPES_EDITOR_FILE
+fi
+HYPRSHAPES_EDITOR_CWD=$(pwd)
+export HYPRSHAPES_EDITOR_CWD
+
+here=$(dirname -- "$(realpath -- "$0")")
+for dir in "$here" "$here/../share/hyprshapes/editor"; do
+    if [ -f "$dir/shell.qml" ]; then
+        command -v quickshell >/dev/null || { echo "hyprshapes-editor: quickshell is not installed (https://quickshell.org)" >&2; exit 1; }
+        exec quickshell -p "$(realpath -- "$dir")/shell.qml"
+    fi
+done
+echo "hyprshapes-editor: no editor beside $here" >&2
+exit 1
