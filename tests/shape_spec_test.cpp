@@ -5,6 +5,7 @@
 
 #include "../src/shape/ShapeSpec.hpp"
 
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -156,6 +157,12 @@ TEST(input_region) {
     const auto CLIP = run("input", 100, 100, SInputRegion{.infinite = false, .rects = {{-50, -50, 400, 400}}});
     EXPECT_NEAR(CLIP.geom.bounds.w, 100, 0);
     EXPECT_NEAR(CLIP.geom.bounds.x, 0, 0);
+    // a client's numbers may be anything an int holds
+    constexpr int LO = std::numeric_limits<int>::min(), HI = std::numeric_limits<int>::max();
+    const auto    HUGE_ = run("input", 100, 100, SInputRegion{.infinite = false, .rects = {{40, 40, HI, HI}, {LO, LO, HI, HI}, {HI, 0, HI, 10}}});
+    EXPECT(!HUGE_.none);
+    EXPECT_NEAR(HUGE_.geom.bounds.x, 40, 0);
+    EXPECT_NEAR(HUGE_.geom.bounds.w, 60, 0);
     // a busy region becomes its bounding box
     SInputRegion busy{.infinite = false, .rects = {}};
     for (int i = 0; i < 40; ++i)

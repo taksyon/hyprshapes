@@ -40,7 +40,11 @@ ShellRoot {
         readonly property bool playing: demo ? demoPlaying : player.isPlaying
         readonly property string trackTitle: demo ? demoTracks[demoTrack].t : (player.trackTitle || "Unknown track")
         readonly property string trackArtist: demo ? demoTracks[demoTrack].a : (player.trackArtist || player.identity || "")
-        readonly property string artUrl: demo ? "" : (player.trackArtUrl || "")
+        // a file or https only: plain http could reach a service on this machine
+        readonly property string artUrl: {
+            const url = demo ? "" : String(player.trackArtUrl || "");
+            return /^(file|https):\/\//i.test(url) ? url : "";
+        }
         property real pos: 0
         readonly property real len: demo ? demoTracks[demoTrack].len : (player.lengthSupported ? player.length : 0)
         readonly property real progress: len > 0 ? Math.max(0, Math.min(1, pos / len)) : 0
@@ -246,10 +250,13 @@ ShellRoot {
         }
 
         // ---- text ----------------------------------------------------------
+        // Plain text: a web page can name its own track, and Qt would fetch
+        // the pictures of a name that is markup.
         Text {
             id: badge
             x: 0; width: parent.width; y: 112
             horizontalAlignment: Text.AlignHCenter
+            textFormat: Text.PlainText
             text: win.demo ? "DEMO" : (win.player.identity || "MPRIS").toUpperCase()
             color: "#00e5ff"; opacity: 0.8
             font { family: "monospace"; pixelSize: 10; letterSpacing: 3 }
@@ -258,6 +265,7 @@ ShellRoot {
             x: 110; width: 200; y: 140
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
+            textFormat: Text.PlainText
             text: win.trackTitle
             color: "white"
             font { family: "sans-serif"; pixelSize: 19; weight: Font.DemiBold }
@@ -266,6 +274,7 @@ ShellRoot {
             x: 95; width: 230; y: 168
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
+            textFormat: Text.PlainText
             text: win.trackArtist
             color: "#d8c8ff"; opacity: 0.75
             font { family: "sans-serif"; pixelSize: 13 }

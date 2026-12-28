@@ -31,7 +31,7 @@ ShellRoot {
 
         FileView {
             id: src
-            path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/hyprshapes-morph-blob.json"
+            path: Quickshell.env("XDG_RUNTIME_DIR") + "/hyprshapes-morph-blob.json"
             printErrors: false
             onLoaded: {
                 try {

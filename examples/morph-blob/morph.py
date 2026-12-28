@@ -85,7 +85,9 @@ def main():
     n = max(3, min(64, a.points))
     period = 1.0 / max(1.0, min(60.0, a.hz))
 
-    rt = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
+    rt = os.environ.get("XDG_RUNTIME_DIR")
+    if not rt:  # not /tmp: others could put a link there
+        sys.exit("morph.py: XDG_RUNTIME_DIR is not set")
     out = os.path.join(rt, "hyprshapes-morph-blob.json")
     tmp = out + ".tmp"
 

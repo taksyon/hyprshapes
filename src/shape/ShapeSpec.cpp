@@ -338,9 +338,12 @@ namespace HyprShapes {
             switch (p.type) {
                 case SPart::INPUT:
                     for (const auto& x : region.rects) {
-                        // clipped to the surface
+                        // clipped to the surface (the far edge may be past int)
+                        const auto far = [](int at, int size, double end) {
+                            return static_cast<int>(std::clamp<int64_t>(int64_t{at} + size, 0, static_cast<int64_t>(std::ceil(end))));
+                        };
                         const int X0 = std::max(x.x, 0), Y0 = std::max(x.y, 0);
-                        const int X1 = std::min(x.x + x.w, static_cast<int>(std::ceil(w))), Y1 = std::min(x.y + x.h, static_cast<int>(std::ceil(h)));
+                        const int X1 = far(x.x, x.w, w), Y1 = far(x.y, x.h, h);
                         if (X1 > X0 && Y1 > Y0) {
                             rects.push_back({X0, Y0, X1 - X0, Y1 - Y0});
                             rectBoxes.push_back({double(X0), double(Y0), double(X1 - X0), double(Y1 - Y0)});

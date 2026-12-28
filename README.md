@@ -397,6 +397,12 @@ corner stays the shaped window's: a drop there doesn't go into a group
 underneath; the drag itself crosses corners freely), a confined pointer, popup menus' grabs, and subsurfaces outside
 the shape. `input:follow_mouse_shrink` isn't applied round the outline.
 
+An app picks its own class and title, so any app can match a rule meant for
+another. With `input = 1` and an `input` rule, such an app could float an
+overlay that lets your clicks through to the window below, where Hyprland
+alone would keep them. Match tightly (`^(my-widget)$`, not `widget`), and
+leave `input` at 0 if you run apps you don't trust.
+
 The hook goes in when `input` becomes 1 and comes out at 0 and when the
 plugin unloads. If Hyprland's function can't be found or hooked, or
 anything inside the hook fails, pass-through switches off with a

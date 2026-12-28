@@ -5,11 +5,15 @@
 #   ./run-all.sh stop     stop everything started by a previous run
 # PIDs are kept in $XDG_RUNTIME_DIR/hyprshapes-examples.pids.
 cd "$(dirname "$0")" || exit 1
-pidfile="${XDG_RUNTIME_DIR:-/tmp}/hyprshapes-examples.pids"
+# (no falling back to /tmp: others could write the file there)
+: "${XDG_RUNTIME_DIR:?is not set}"
+pidfile="$XDG_RUNTIME_DIR/hyprshapes-examples.pids"
 
 stop() {
     [ -f "$pidfile" ] || { echo "nothing running"; return 0; }
     while read -r pid; do
+        # (kill -- -1 would be every process of the user)
+        case $pid in '' | *[!0-9]* | 0* | 1) continue ;; esac
         # kill the whole process group (run.sh and its children)
         kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null
     done < "$pidfile"
@@ -28,8 +32,8 @@ esac
 : > "$pidfile"
 for ex in orb-clock triad-player cross-dpad morph-blob hex-hive speech-bubble cut-plate lens; do
     # setsid gives each example its own process group so stop can kill it whole
-    setsid sh "./$ex/run.sh" </dev/null >"${XDG_RUNTIME_DIR:-/tmp}/hyprshapes-$ex.log" 2>&1 &
+    setsid sh "./$ex/run.sh" </dev/null >"$XDG_RUNTIME_DIR/hyprshapes-$ex.log" 2>&1 &
     echo $! >> "$pidfile"
     echo "started $ex (pid $!)"
 done
-echo "logs: ${XDG_RUNTIME_DIR:-/tmp}/hyprshapes-<name>.log; stop with: $0 stop"
+echo "logs: $XDG_RUNTIME_DIR/hyprshapes-<name>.log; stop with: $0 stop"

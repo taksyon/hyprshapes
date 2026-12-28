@@ -25,9 +25,18 @@ max=4000
 
 dir=$(dirname -- "$file")
 
-# leftovers of editors that are gone (DEST is BASE/PID/N)
+# BASE may be in /tmp, where anyone can make it first: only one of our own
+# is used, and links in it are not followed
 base=$(dirname -- "$(dirname -- "$dest")")
-for d in "$base"/*/; do
+(umask 077 && mkdir -p -- "$base")
+if [ -L "$base" ] || [ ! -O "$base" ]; then
+    echo "$base belongs to someone else." >&2
+    exit 3
+fi
+
+# leftovers of editors that are gone (DEST is BASE/PID/N)
+for d in "$base"/*; do
+    [ -d "$d" ] && [ ! -L "$d" ] || continue
     pid=$(basename -- "$d")
     case $pid in *[!0-9]*) continue ;; esac
     [ -d "/proc/$pid" ] || rm -rf -- "$d"

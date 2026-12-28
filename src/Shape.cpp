@@ -90,8 +90,13 @@ namespace {
         r.infinite = SURF->m_current.inputIsInfinite;
         if (r.infinite)
             return r;
-        for (const auto& b : SURF->m_current.input.getRects())
-            r.rects.push_back({static_cast<int>(b.x1), static_cast<int>(b.y1), b.x2 - b.x1, b.y2 - b.y1});
+        // the client's numbers, up to the ends of int: held to where a width
+        // still fits one
+        const auto held = [](int v) { return std::clamp(v, -(1 << 29), 1 << 29); };
+        for (const auto& b : SURF->m_current.input.getRects()) {
+            const int X = held(b.x1), Y = held(b.y1);
+            r.rects.push_back({X, Y, held(b.x2) - X, held(b.y2) - Y});
+        }
         return r;
     }
 
