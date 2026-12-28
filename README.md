@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/branding/banner.png" alt="hyprshapes: borders, shadows and pointer pass-through for Hyprland windows that aren't rectangles" width="100%"></p>
+
 # hyprshapes
 
 A Hyprland plugin for windows that aren't rectangles. Windows can be a

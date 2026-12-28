@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">
+  <defs>
+    <linearGradient id="edge" x1="96" y1="416" x2="432" y2="80" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#00ff99"/><stop offset=".55" stop-color="#33ccff"/><stop offset="1" stop-color="#9b6bff"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="80" x2="0" y2="416" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1b1f33"/><stop offset="1" stop-color="#10121f"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="16" flood-color="#33ccff" flood-opacity=".45"/>
+    </filter>
+  
+    <linearGradient id="edge2" x1="0" y1="0" x2="520" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#00ff99"/><stop offset=".55" stop-color="#33ccff"/><stop offset="1" stop-color="#9b6bff"/>
+    </linearGradient>
+    <linearGradient id="word" x1="560" y1="0" x2="1160" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c9d6ff"/>
+    </linearGradient>
+    <radialGradient id="bgglow" cx="300" cy="320" r="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1a2a4a"/><stop offset="1" stop-color="#0b0d17"/>
+    </radialGradient>
+    <pattern id="dots" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="16" cy="16" r="1.4" fill="#ffffff" fill-opacity=".07"/>
+    </pattern>
+    <filter id="glow2" x="-10%" y="-40%" width="120%" height="180%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#33ccff" flood-opacity=".35"/>
+    </filter>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bgglow)"/>
+  <rect width="1280" height="640" fill="url(#dots)"/>
+  <g transform="translate(40 64) scale(1)"><g transform="translate(-10 -4)">
+    <g filter="url(#glow)">
+      <path d="M136 176 H296 L336 216 V376 L296 416 H136 L96 376 V216 Z" fill="none" stroke="url(#edge)" stroke-width="28" stroke-linejoin="round"/>
+      <circle cx="336" cy="176" r="96" fill="none" stroke="url(#edge)" stroke-width="28"/>
+    </g>
+    <path d="M136 176 H296 L336 216 V376 L296 416 H136 L96 376 V216 Z" fill="url(#body)" stroke-linejoin="round"/>
+    <circle cx="336" cy="176" r="96" fill="url(#body)"/>
+    <circle cx="336" cy="176" r="30" fill="none" stroke="#33ccff" stroke-opacity=".55" stroke-width="10"/>
+    <rect x="140" y="300" width="120" height="14" rx="7" fill="#00ff99" fill-opacity=".45"/>
+    <rect x="140" y="332" width="76" height="14" rx="7" fill="#33ccff" fill-opacity=".35"/>
+    <path d="M384 312 L384 424 L410 398 L428 438 L446 430 L428 390 L464 390 Z" fill="#f5f7ff" stroke="#0b0d17" stroke-width="8" stroke-linejoin="round"/>
+  </g></g>
+  <text x="556" y="290" font-family="Inter Display, Inter, sans-serif" font-weight="800" font-size="118" letter-spacing="-3" fill="url(#word)">hyprshapes</text>
+  <text x="560" y="358" font-family="Inter, sans-serif" font-weight="500" font-size="31" fill="#aab4d4">Borders, shadows and pointer pass-through</text>
+  <text x="560" y="400" font-family="Inter, sans-serif" font-weight="500" font-size="31" fill="#aab4d4">for Hyprland windows that aren’t rectangles.</text>
+  
+    <g transform="translate(560 470)" filter="url(#glow2)">
+      <ellipse cx="40" cy="40" rx="38" ry="38" stroke="url(#edge2)" stroke-width="5" fill="none" stroke-linejoin="round" stroke-opacity=".9"/>
+      <path d="M130 2 L163 21 V59 L130 78 L97 59 V21 Z" stroke="url(#edge2)" stroke-width="5" fill="none" stroke-linejoin="round" stroke-opacity=".9"/>
+      <path d="M232 4 Q240 -6 248 4 L284 70 Q288 80 276 80 H204 Q192 80 196 70 Z" stroke="url(#edge2)" stroke-width="5" fill="none" stroke-linejoin="round" stroke-opacity=".9"/>
+      <path d="M332 2 H364 V28 H390 V52 H364 V78 H332 V52 H306 V28 H332 Z" transform="translate(4 0)" stroke="url(#edge2)" stroke-width="5" fill="none" stroke-linejoin="round" stroke-opacity=".9"/>
+      <path d="M432 2 H508 Q520 2 520 14 V50 Q520 62 508 62 H470 L452 80 L454 62 H432 Q420 62 420 50 V14 Q420 2 432 2 Z" stroke="url(#edge2)" stroke-width="5" fill="none" stroke-linejoin="round" stroke-opacity=".9"/>
+    </g>
+</svg>
