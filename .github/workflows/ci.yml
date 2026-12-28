@@ -5,7 +5,7 @@ on:
 
 jobs:
   arch:
-    # builds against Arch's packaged Hyprland, as an AUR or hyprpm user would
+    # builds against Arch's packaged Hyprland, as a hyprpm user would
     runs-on: ubuntu-latest
     container: archlinux:latest
     steps:

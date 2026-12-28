@@ -64,17 +64,6 @@ hl.on("hyprland.start", function() hl.exec_cmd("hyprpm reload -n") end)
 
 After a Hyprland update, run `hyprpm update`.
 
-### Arch Linux (AUR)
-
-```sh
-cd packaging/arch && makepkg -si   # builds the latest commit
-```
-
-This installs `/usr/lib/hyprland/plugins/hyprshapes.so`, the Lua helper
-at `/usr/share/hyprshapes/hyprshapes.lua` and the
-[shape editor](#the-shape-editor) (which needs `quickshell`). Load it from `hyprland.lua` with
-`hl.plugin.load("/usr/lib/hyprland/plugins/hyprshapes.so")`.
-
 ### Nix
 
 ```nix
